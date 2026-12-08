@@ -45,8 +45,10 @@ class Inode
 private:
 	long id; // File "name"
 
-	/* You will need additional information in the inode, such as allocation
-	   information. */
+	/* Allocation Information*/
+	unsigned int block_no;
+	unsigned int length;
+
 
 	FileSystem* fs; // It may be handy to have a pointer to the File system.
 	// For example when you need a new block or when you want
