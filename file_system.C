@@ -60,7 +60,12 @@ FileSystem::~FileSystem() {
 
 bool FileSystem::Mount(SimpleDisk * _disk) {
     Console::puts("mounting file system from disk\n");
-    /* Here you read the inode list and the free list into memory */
+    // Save _disk in the disk member.
+    // Allocate MAX_INODES entries for inodes and one block of bytes for free_blocks.
+    // Read block 0 into inodes.
+    // Set each inode's fs pointer to this file system.
+    // Read block 1 into free_blocks.
+    // Return true.
     Console::puts("FUNCTION NOT IMPLEMENTED\n");
     assert(false);
 }
@@ -68,14 +73,24 @@ bool FileSystem::Mount(SimpleDisk * _disk) {
 bool FileSystem::Format(SimpleDisk * _disk, unsigned int _size) { // static!
     Console::puts("Formatting disk\n");
     // Calculate how many disk blocks fit in _size.
-    // Mark every inode as unused
+    unsigned int num_blocks = _size / SimpleDisk::BLOCK_SIZE;
+    // Make inode table and mark all entries as unused (-1)
+    Inode table[MAX_INODES] = {};
+    for(auto& entry: table){entry.id = -1;}
     // Write the empty inode table to block 0.
-
-    // Start with every block marked as used in the bitmap.
-    // Mark blocks 2 through the last file system block as free.
+    _disk->write(0, (unsigned char*)table);
+    // Free block bitmap: Start everything as used
+    unsigned char bitmap[SimpleDisk::BLOCK_SIZE];
+    for(auto& entry: bitmap){entry = 0xFF;} // all bits marked as used
+    // Leave 0 & 1 for metadata, free based on number of blocks
+    for(unsigned int block = 2; block < num_blocks; ++block){
+        bitmap[block / 8] &= ~(1u << (block % 8)); // not and
+    }
     // Write the bitmap to block 1.
-    // Return true when formatting is complete.
+    _disk->write(1,bitmap);
+    /*Succesfully completed*/
     Console::puts("Disk Formatted\n");
+    return true;
 }
 
 Inode * FileSystem::LookupFile(int _file_id) {
