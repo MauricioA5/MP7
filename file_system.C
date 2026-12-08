@@ -104,9 +104,13 @@ bool FileSystem::Format(SimpleDisk * _disk, unsigned int _size) { // static!
 
 Inode * FileSystem::LookupFile(int _file_id) {
     Console::puts("looking up file with id = "); Console::puti(_file_id); Console::puts("\n");
-    /* Here you go through the inode list to find the file. */
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    // Look through occupied inodes for file ID.
+    for (unsigned int i = 0; i < MAX_INODES; ++i) {
+        if (inodes[i].id == _file_id) {
+            return &inodes[i];
+        }
+    }
+    return nullptr;
 }
 
 bool FileSystem::CreateFile(int _file_id) {
