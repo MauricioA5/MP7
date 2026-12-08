@@ -60,14 +60,23 @@ FileSystem::~FileSystem() {
 
 bool FileSystem::Mount(SimpleDisk * _disk) {
     Console::puts("mounting file system from disk\n");
-    // Save _disk in the disk member.
-    // Allocate MAX_INODES entries for inodes and one block of bytes for free_blocks.
-    // Read block 0 into inodes.
-    // Set each inode's fs pointer to this file system.
-    // Read block 1 into free_blocks.
-    // Return true.
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    /*Allocate / copy disk + inodes*/
+    disk = _disk;
+    inodes = new Inode[MAX_INODES];
+    // Read the inode table from block 0 into inode array
+    disk->read(0, (unsigned char*)inodes);
+    // Set inode file system pointers
+    for (unsigned int i = 0; i < MAX_INODES; ++i) {
+        inodes[i].fs = this;
+    }
+    // Allocate free blocks
+    free_blocks = new unsigned char[SimpleDisk::BLOCK_SIZE];
+    // Read the bitmap from block 1 into free_blocks.
+    disk->read(1,(unsigned char*)free_blocks);
+
+    // Mount() Succesful
+    Console::puts("Disk Mounted\n");
+    return true;
 }
 
 bool FileSystem::Format(SimpleDisk * _disk, unsigned int _size) { // static!
@@ -88,7 +97,7 @@ bool FileSystem::Format(SimpleDisk * _disk, unsigned int _size) { // static!
     }
     // Write the bitmap to block 1.
     _disk->write(1,bitmap);
-    /*Succesfully completed*/
+    /*Format() succesful*/
     Console::puts("Disk Formatted\n");
     return true;
 }
