@@ -13,6 +13,8 @@
 /*--------------------------------------------------------------------------*/
 
 #define UNUSED -1
+#define INODES 0
+#define FREELIST 1
 
 /*--------------------------------------------------------------------------*/
 /* INCLUDES */
@@ -46,10 +48,15 @@ FileSystem::FileSystem() {
 }
 
 FileSystem::~FileSystem() {
-    Console::puts("unmounting file system\n");
+    Console::puts("Unmounting file system\n");
     /* Make sure that the inode list and the free list are saved. */
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    if (disk != nullptr) {
+        disk->write(INODES, (unsigned char*)inodes);
+        disk->write(FREELIST, (unsigned char*)free_blocks);
+    }
+
+    delete[] inodes;
+    delete[] free_blocks;
 }
 
 
@@ -64,7 +71,7 @@ bool FileSystem::Mount(SimpleDisk * _disk) {
     disk = _disk;
     inodes = new Inode[MAX_INODES];
     // Read the inode table from block 0 into inode array
-    disk->read(0, (unsigned char*)inodes);
+    disk->read(INODES, (unsigned char*)inodes);
     // Set inode file system pointers
     for (unsigned int i = 0; i < MAX_INODES; ++i) {
         inodes[i].fs = this;
@@ -72,7 +79,7 @@ bool FileSystem::Mount(SimpleDisk * _disk) {
     // Allocate free blocks
     free_blocks = new unsigned char[SimpleDisk::BLOCK_SIZE];
     // Read the bitmap from block 1 into free_blocks.
-    disk->read(1,(unsigned char*)free_blocks);
+    disk->read(FREELIST,(unsigned char*)free_blocks);
 
     // Mount() Succesful
     Console::puts("Disk Mounted\n");
@@ -87,7 +94,7 @@ bool FileSystem::Format(SimpleDisk * _disk, unsigned int _size) { // static!
     Inode table[MAX_INODES] = {};
     for(auto& entry: table){entry.id = UNUSED;}
     // Write the empty inode table to block 0.
-    _disk->write(0, (unsigned char*)table);
+    _disk->write(INODES, (unsigned char*)table);
     // Free block bitmap: Start everything as used
     unsigned char bitmap[SimpleDisk::BLOCK_SIZE];
     for(auto& entry: bitmap){entry = 0xFF;} // all bits marked as used
@@ -96,7 +103,7 @@ bool FileSystem::Format(SimpleDisk * _disk, unsigned int _size) { // static!
         bitmap[block / 8] &= ~(1u << (block % 8)); // not and
     }
     // Write the bitmap to block 1.
-    _disk->write(1,bitmap);
+    _disk->write(FREELIST,bitmap);
     /*Format() succesful*/
     Console::puts("Disk Formatted\n");
     return true;
@@ -147,20 +154,27 @@ bool FileSystem::CreateFile(int _file_id) {
     free_blocks[block / 8] |= (1u << (block % 8));
     
     //Save changes to disk
-    disk->write(0, (unsigned char*)inodes);
-    disk->write(1, free_blocks);
+    disk->write(INODES, (unsigned char*)inodes);
+    disk->write(FREELIST, free_blocks);
     return true;
 }
 
 bool FileSystem::DeleteFile(int _file_id) {
     Console::puts("deleting file with id:"); Console::puti(_file_id); Console::puts("\n");
     /* Return false if the file does not exist. */
-    if(LookupFile(_file_id) == nullptr){
+    Inode* inode = LookupFile(_file_id);
+    if (inode == nullptr) {
         return false;
     }
-    /* First, check if the file exists. If not, throw an error. 
-       Then free all blocks that belong to the file and delete/invalidate 
-       (depending on your implementation of the inode list) the inode. */
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    /*Free the block belonging to the file*/
+    unsigned int block = inode->block_no;
+    free_blocks[block / 8] &= ~(1u << (block % 8));
+    /*Invalidate the inode*/
+    inode->id = UNUSED;
+    inode->length = 0;
+    inode->block_no = 0;
+    /*Save changes to disk*/
+    disk->write(INODES, (unsigned char*)inodes);
+    disk->write(FREELIST, (unsigned char*)free_blocks);
+    return true;
 }
