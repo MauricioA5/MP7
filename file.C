@@ -79,7 +79,6 @@ void File::Reset() {
 
 bool File::EoF() {
     Console::puts("checking for EoF\n");
-    // Return whether position equals the file length.
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    return (position == inode->length);
+
 }
