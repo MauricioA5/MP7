@@ -43,12 +43,10 @@ class FileSystem;
 class File  {
     
 private:
-    /* -- your file data structures here ... */
-    
-    /* You will need a reference to the inode, maybe even a reference to the 
-       file system. 
-       You may also want a current position, which indicates which position in 
-       the file you will read or write next. */
+    /* Reference to the inode*/
+    Inode* inode;
+    /* Current position*/
+   unsigned int position;
     
     unsigned char block_cache[SimpleDisk::BLOCK_SIZE];
     /* It will be helpful to have a cached copy of the block that you are reading

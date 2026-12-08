@@ -26,10 +26,10 @@
 /* CONSTRUCTOR/DESTRUCTOR */
 /*--------------------------------------------------------------------------*/
 
-File::File(FileSystem *_fs, int _id) {
-    Console::puts("Opening file.\n");
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+File::File(FileSystem* _fs, int _id) {
+    inode = _fs->LookupFile(_id);
+    position = 0;
+    _fs->disk->read(inode->block_no, block_cache);
 }
 
 File::~File() {
