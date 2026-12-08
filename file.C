@@ -58,18 +58,28 @@ int File::Read(unsigned int _n, char *_buf) {
 
 int File::Write(unsigned int _n, const char *_buf) {
     Console::puts("writing to file\n");
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    unsigned int count = 0;
+    while(count < _n && position < SimpleDisk::BLOCK_SIZE)
+    {
+        //copy from buffer into cache
+        block_cache[position] = _buf[count];
+        /*Position can change from each read and write operation*/
+        position++;
+        count++;
+    }
+    if (position > inode->length) inode->length = position;
+    return count;
 }
 
 void File::Reset() {
     Console::puts("resetting file\n");
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    /* Brings back the position to the initial (0) position*/
+    position = 0;
 }
 
 bool File::EoF() {
     Console::puts("checking for EoF\n");
+    // Return whether position equals the file length.
     Console::puts("FUNCTION NOT IMPLEMENTED\n");
     assert(false);
 }
