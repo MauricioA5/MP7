@@ -12,7 +12,7 @@
 /* DEFINES */
 /*--------------------------------------------------------------------------*/
 
-    /* -- (none) -- */
+#define UNUSED -1
 
 /*--------------------------------------------------------------------------*/
 /* INCLUDES */
@@ -85,7 +85,7 @@ bool FileSystem::Format(SimpleDisk * _disk, unsigned int _size) { // static!
     unsigned int num_blocks = _size / SimpleDisk::BLOCK_SIZE;
     // Make inode table and mark all entries as unused (-1)
     Inode table[MAX_INODES] = {};
-    for(auto& entry: table){entry.id = -1;}
+    for(auto& entry: table){entry.id = UNUSED;}
     // Write the empty inode table to block 0.
     _disk->write(0, (unsigned char*)table);
     // Free block bitmap: Start everything as used
@@ -115,15 +115,49 @@ Inode * FileSystem::LookupFile(int _file_id) {
 
 bool FileSystem::CreateFile(int _file_id) {
     Console::puts("creating file with id:"); Console::puti(_file_id); Console::puts("\n");
-    /* Here you check if the file exists already. If so, throw an error.
-       Then get yourself a free inode and initialize all the data needed for the
-       new file. After this function there will be a new file on disk. */
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    /* Reject a duplicate file ID. */
+    if(LookupFile(_file_id) != nullptr){
+        return false;
+    }
+    /*Get a free inode*/
+    Inode* free_inode = nullptr;
+    for (unsigned int i = 0; i < MAX_INODES; ++i) {
+        if (inodes[i].id == UNUSED) {
+            free_inode = &inodes[i];
+            break;
+        }
+    }
+    if(free_inode == nullptr) return false; // no free inode
+    /*Find a free data block*/
+    unsigned int block = 2;
+    while (block < SimpleDisk::BLOCK_SIZE * 8) {
+        if ((free_blocks[block / 8] & (1u << (block % 8))) == 0) {
+            break;  // block is free
+        }
+        ++block;
+    }
+    if (block == SimpleDisk::BLOCK_SIZE * 8) {
+        return false;  // No block was found
+    }
+    // Set the inode data
+    free_inode->id = _file_id;
+    free_inode->block_no = block;
+    free_inode->length = 0;
+    // Update the bitmap 
+    free_blocks[block / 8] |= (1u << (block % 8));
+    
+    //Save changes to disk
+    disk->write(0, (unsigned char*)inodes);
+    disk->write(1, free_blocks);
+    return true;
 }
 
 bool FileSystem::DeleteFile(int _file_id) {
     Console::puts("deleting file with id:"); Console::puti(_file_id); Console::puts("\n");
+    /* Return false if the file does not exist. */
+    if(LookupFile(_file_id) == nullptr){
+        return false;
+    }
     /* First, check if the file exists. If not, throw an error. 
        Then free all blocks that belong to the file and delete/invalidate 
        (depending on your implementation of the inode list) the inode. */
