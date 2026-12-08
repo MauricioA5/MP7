@@ -73,6 +73,7 @@ class FileSystem
 {
 
 	friend class Inode;
+	friend class File; // File reads and writes its cached block through disk.
 
 private:
 	/* -- DEFINE YOUR FILE SYSTEM DATA STRUCTURES HERE. */
