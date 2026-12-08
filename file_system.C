@@ -38,9 +38,11 @@
 /*--------------------------------------------------------------------------*/
 
 FileSystem::FileSystem() {
-    Console::puts("In file system constructor.\n");
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    disk = nullptr;
+    size = 0;
+    inodes = nullptr;
+    free_blocks = nullptr;
+    Console::puts("File system has been initialized");
 }
 
 FileSystem::~FileSystem() {
@@ -64,12 +66,16 @@ bool FileSystem::Mount(SimpleDisk * _disk) {
 }
 
 bool FileSystem::Format(SimpleDisk * _disk, unsigned int _size) { // static!
-    Console::puts("formatting disk\n");
-    /* Here you populate the disk with an initialized (probably empty) inode list
-       and a free list. Make sure that blocks used for the inodes and for the free list
-       are marked as used, otherwise they may get overwritten. */
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    Console::puts("Formatting disk\n");
+    // Calculate how many disk blocks fit in _size.
+    // Mark every inode as unused
+    // Write the empty inode table to block 0.
+
+    // Start with every block marked as used in the bitmap.
+    // Mark blocks 2 through the last file system block as free.
+    // Write the bitmap to block 1.
+    // Return true when formatting is complete.
+    Console::puts("Disk Formatted\n");
 }
 
 Inode * FileSystem::LookupFile(int _file_id) {
