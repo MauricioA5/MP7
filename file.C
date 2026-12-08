@@ -33,11 +33,10 @@ File::File(FileSystem* _fs, int _id) {
 }
 
 File::~File() {
-    Console::puts("Closing file.\n");
-    /* Make sure that you write any cached data to disk. */
-    /* Also make sure that the inode in the inode list is updated. */
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    // Save data to disk
+    FileSystem* fs = inode->fs;
+    fs->disk->write(inode->block_no, block_cache);
+    fs->disk->write(0, (unsigned char*)fs->inodes);
 }
 
 /*--------------------------------------------------------------------------*/
@@ -46,8 +45,15 @@ File::~File() {
 
 int File::Read(unsigned int _n, char *_buf) {
     Console::puts("reading from file\n");
-    Console::puts("FUNCTION NOT IMPLEMENTED\n");
-    assert(false);
+    unsigned int count = 0;
+    while(count < _n && position < inode->length){
+        // Copy from cache into buffer
+        _buf[count] = block_cache[position];
+        position++;
+        count++;
+    }
+    // return number of bytes read
+    return count;
 }
 
 int File::Write(unsigned int _n, const char *_buf) {
